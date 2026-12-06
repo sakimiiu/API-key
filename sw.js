@@ -2,7 +2,7 @@
    API 密钥仓 · Service Worker
    修改文件后把 VERSION 加一，用户会收到「发现新版本」提示。
    ============================================================ */
-const VERSION = 'v1.0.0';
+const VERSION = 'v1.0.1';
 const CACHE = 'api-vault-' + VERSION;
 
 const PRECACHE = [

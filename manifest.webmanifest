@@ -1,7 +1,7 @@
 {
-  "name": "老面猫头 API 密钥仓",
-  "short_name": "密钥仓",
-  "description": "本地保存 API 密钥、站点链接、签到状态与备注的离线小仓库。数据不上传。",
+  "name": "API keys",
+  "short_name": "API keys",
+  "description": "本地保存 API 密钥、站点链接与签到状态的离线小仓库。",
   "lang": "zh-CN",
   "dir": "ltr",
   "id": "./",
