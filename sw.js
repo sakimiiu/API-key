@@ -2,15 +2,15 @@
    API 密钥仓 · Service Worker
    修改文件后把 VERSION 加一，用户会收到「发现新版本」提示。
    ============================================================ */
-const VERSION = 'v1.1.0';
+const VERSION = 'v1.1.1';
 const CACHE = 'api-vault-' + VERSION;
 
 const PRECACHE = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './assets/app.css',
-  './assets/app.js',
+  './assets/app.css?v=1.1.1',
+  './assets/app.js?v=1.1.1',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',
   './assets/icons/icon-maskable-512.png',
@@ -82,20 +82,16 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 静态资源：缓存优先，后台更新
+  // 静态资源：网络优先，断网回退到缓存
   event.respondWith(
-    caches.match(request).then((cached) => {
-      const network = fetch(request)
-        .then((response) => {
-          if (response && response.ok) {
-            const copy = response.clone();
-            caches.open(CACHE).then((cache) => cache.put(request, copy)).catch(() => {});
-          }
-          return response;
-        })
-        .catch(() => cached);
-
-      return cached || network;
-    })
+    fetch(request)
+      .then((response) => {
+        if (response && response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE).then((cache) => cache.put(request, copy)).catch(() => {});
+        }
+        return response;
+      })
+      .catch(() => caches.match(request))
   );
 });
