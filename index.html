@@ -53,20 +53,20 @@
                     <div class="text-xs text-gray-500 mt-1">全部密钥</div>
                 </div>
                 <div class="bg-white border border-gray-200 p-3 rounded shadow-sm text-center">
-                    <div class="text-lg font-bold text-blue-600" id="stat-available">0</div>
-                    <div class="text-xs text-gray-500 mt-1">未签到</div>
+                    <div class="text-lg font-bold text-blue-600" id="stat-sign">0</div>
+                    <div class="text-xs text-gray-500 mt-1">签到</div>
                 </div>
                 <div class="bg-white border border-gray-200 p-3 rounded shadow-sm text-center">
-                    <div class="text-lg font-bold text-green-600" id="stat-unavailable">0</div>
-                    <div class="text-xs text-gray-500 mt-1">今日已签到</div>
+                    <div class="text-lg font-bold text-green-600" id="stat-generate">0</div>
+                    <div class="text-xs text-gray-500 mt-1">生图</div>
                 </div>
             </div>
 
             <!-- 筛选 Tab -->
             <div class="flex items-center gap-1 mb-4 w-full" role="tablist" aria-label="筛选">
                 <button type="button" data-action="filter" data-filter="all" id="tab-all" class="flex-1 py-2 text-sm border border-black bg-black text-white rounded transition-colors text-center" role="tab" aria-selected="true">全部</button>
-                <button type="button" data-action="filter" data-filter="available" id="tab-available" class="flex-1 py-2 text-sm border border-gray-200 bg-white text-gray-600 hover:bg-gray-50 rounded transition-colors text-center" role="tab" aria-selected="false">未签到</button>
-                <button type="button" data-action="filter" data-filter="unavailable" id="tab-unavailable" class="flex-1 py-2 text-sm border border-gray-200 bg-white text-gray-600 hover:bg-gray-50 rounded transition-colors text-center" role="tab" aria-selected="false">今日已签</button>
+                <button type="button" data-action="filter" data-filter="sign" id="tab-sign" class="flex-1 py-2 text-sm border border-gray-200 bg-white text-gray-600 hover:bg-gray-50 rounded transition-colors text-center" role="tab" aria-selected="false">签到</button>
+                <button type="button" data-action="filter" data-filter="generate" id="tab-generate" class="flex-1 py-2 text-sm border border-gray-200 bg-white text-gray-600 hover:bg-gray-50 rounded transition-colors text-center" role="tab" aria-selected="false">生图</button>
             </div>
 
             <!-- 搜索框 -->
@@ -116,7 +116,7 @@
                         <div><dt>运行方式</dt><dd id="run-mode">浏览器标签页</dd></div>
                         <div><dt>离线缓存</dt><dd id="sw-state">检测中…</dd></div>
                         <div><dt>存储保护</dt><dd id="storage-state">检测中…</dd></div>
-                        <div><dt>版本</dt><dd><span id="app-version">1.0.1</span> · <button type="button" data-action="check-update" class="link-btn">检查更新</button></dd></div>
+                        <div><dt>版本</dt><dd><span id="app-version">1.1.0</span> · <button type="button" data-action="check-update" class="link-btn">检查更新</button></dd></div>
                     </dl>
                 </div>
 
@@ -145,9 +145,15 @@
                     <input type="text" id="field-name" required maxlength="120" placeholder="站点 / 项目名称" aria-label="站点或项目名称" class="w-full p-2.5 border border-gray-200 rounded text-sm focus:outline-none focus:border-gray-400 bg-gray-50 focus:bg-white">
                 </div>
                 <div>
-                    <select id="field-status" aria-label="是否支持签到" class="w-full p-2.5 border border-gray-200 rounded text-sm focus:outline-none focus:border-gray-400 bg-gray-50 focus:bg-white">
-                        <option value="available">支持签到</option>
-                        <option value="unavailable">不支持签到</option>
+                    <select id="field-canSign" aria-label="能否签到" class="w-full p-2.5 border border-gray-200 rounded text-sm focus:outline-none focus:border-gray-400 bg-gray-50 focus:bg-white">
+                        <option value="yes">可以签到</option>
+                        <option value="no">不能签到</option>
+                    </select>
+                </div>
+                <div>
+                    <select id="field-canGenerate" aria-label="能否生图" class="w-full p-2.5 border border-gray-200 rounded text-sm focus:outline-none focus:border-gray-400 bg-gray-50 focus:bg-white">
+                        <option value="yes">可以生图</option>
+                        <option value="no">不能生图</option>
                     </select>
                 </div>
                 <div>

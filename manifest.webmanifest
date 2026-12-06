@@ -1,7 +1,7 @@
 {
   "name": "API keys",
   "short_name": "API keys",
-  "description": "本地保存 API 密钥、站点链接与签到状态的离线小仓库。",
+  "description": "本地保存 API 密钥、站点链接、签到与生图标记的离线小仓库。",
   "lang": "zh-CN",
   "dir": "ltr",
   "id": "./",
