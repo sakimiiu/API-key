@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="API 密钥仓">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1e1e24"/>
+      <stop offset="1" stop-color="#070709"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="115" fill="url(#bg)"/>
+  <g fill="#f8fafc">
+    <polygon points="136,184 120,74 228,156"/>
+    <polygon points="376,184 392,74 284,156"/>
+    <ellipse cx="256" cy="276" rx="154" ry="146"/>
+  </g>
+  <g fill="#0b0b0e">
+    <circle cx="256" cy="248" r="45"/>
+    <polygon points="232,274 280,274 298,346 214,346"/>
+  </g>
+</svg>
