@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <!-- 禁止缩放 -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>API密钥仓</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* 禁止全局长按选中与复制 */
+        body {
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            -khtml-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+        }
+        /* 允许输入框选中 */
+        input, textarea {
+            -webkit-user-select: text;
+            user-select: text;
+            font-size: 16px; /* 防止 iOS 聚焦时自动放大页面 */
+        }
+        /* 隐藏滚动条 */
+        ::-webkit-scrollbar { width: 4px; height: 4px; }
+        ::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 4px; }
+        
+        .key-mask { -webkit-text-security: disc; }
+        
+        .toast { animation: slideUp 0.3s ease-out forwards; }
+        @keyframes slideUp { from { transform: translate(-50%, 100%); opacity: 0; } to { transform: translate(-50%, 0); opacity: 1; } }
+
+        /* 页面切换动画 */
+        .fade-in { animation: fadeIn 0.2s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800 font-sans min-h-screen pb-20">
+
+    <!-- 顶部 Header -->
+    <header class="max-w-3xl mx-auto pt-6 pb-4 px-4 flex items-center justify-between">
+        <h1 class="text-xl font-bold">老面猫头(=¯ω¯=)API密钥仓</h1>
+        <!-- 设置按钮 -->
+        <button onclick="toggleView('settings')" class="p-2 text-gray-500 hover:text-black hover:bg-gray-200 rounded-full transition-colors" title="设置">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+        </button>
+    </header>
+
+    <main class="max-w-3xl mx-auto px-4">
+        
+        <!-- ================= 主界面 ================= -->
+        <div id="main-page" class="fade-in">
+            <!-- 数据看板 -->
+            <div class="grid grid-cols-3 gap-2 mb-4">
+                <div class="bg-white border border-gray-200 p-3 rounded shadow-sm text-center">
+                    <div class="text-lg font-bold" id="stat-total">0</div>
+                    <div class="text-xs text-gray-500 mt-1">全部密钥</div>
+                </div>
+                <div class="bg-white border border-gray-200 p-3 rounded shadow-sm text-center">
+                    <div class="text-lg font-bold text-blue-600" id="stat-available">0</div>
+                    <div class="text-xs text-gray-500 mt-1">可签到</div>
+                </div>
+                <div class="bg-white border border-gray-200 p-3 rounded shadow-sm text-center">
+                    <div class="text-lg font-bold text-green-600" id="stat-unavailable">0</div>
+                    <div class="text-xs text-gray-500 mt-1">今日已签到</div>
+                </div>
+            </div>
+
+            <!-- 筛选 Tab -->
+            <div class="flex items-center gap-1 mb-4 w-full">
+                <button onclick="setFilter('all')" id="tab-all" class="flex-1 py-2 text-sm border border-black bg-black text-white rounded transition-colors text-center">全部</button>
+                <button onclick="setFilter('available')" id="tab-available" class="flex-1 py-2 text-sm border border-gray-200 bg-white text-gray-600 hover:bg-gray-50 rounded transition-colors text-center">仅可签到</button>
+                <button onclick="setFilter('unavailable')" id="tab-unavailable" class="flex-1 py-2 text-sm border border-gray-200 bg-white text-gray-600 hover:bg-gray-50 rounded transition-colors text-center">今日已签</button>
+            </div>
+
+            <!-- 搜索框 -->
+            <div class="relative mb-4">
+                <input type="text" id="search-input" oninput="renderList()" placeholder="搜索名称 / 网址 / URL / 密钥 / 备注" class="w-full pl-4 pr-10 py-2.5 bg-white border border-gray-200 rounded text-sm focus:outline-none focus:border-gray-400">
+            </div>
+
+            <!-- 新增按钮 -->
+            <div class="mb-4">
+                <button onclick="openModal()" class="w-full py-2.5 bg-black text-white text-sm rounded hover:bg-gray-800 transition-colors flex items-center justify-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                    新增密钥
+                </button>
+            </div>
+
+            <!-- 列表区 -->
+            <div id="key-list" class="bg-white border border-gray-200 rounded divide-y divide-gray-100 shadow-sm">
+                <!-- 列表项由 JS 渲染 -->
+            </div>
+        </div>
+
+        <!-- ================= 设置界面 ================= -->
+        <div id="settings-page" class="hidden fade-in">
+            <div class="flex items-center mb-6">
+                <button onclick="toggleView('main')" class="flex items-center text-sm text-gray-600 hover:text-black">
+                    <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
+                    返回主界面
+                </button>
+                <h2 class="text-lg font-bold ml-4">设置</h2>
+            </div>
+
+            <div class="bg-white border border-gray-200 rounded shadow-sm overflow-hidden">
+                <!-- 数据备份 -->
+                <div class="p-5 border-b border-gray-100">
+                    <h3 class="text-base font-medium mb-1">数据备份与恢复</h3>
+                    <p class="text-xs text-gray-500 mb-4">数据保存在浏览器本地，清理缓存会丢失，建议定期导出备份。</p>
+                    <div class="flex gap-3">
+                        <button onclick="exportData()" class="flex-1 py-2 bg-white border border-gray-300 text-sm rounded hover:bg-gray-50 transition-colors">导出备份 (JSON)</button>
+                        <label class="flex-1 py-2 bg-white border border-gray-300 text-sm rounded hover:bg-gray-50 transition-colors text-center cursor-pointer">
+                            导入恢复
+                            <input type="file" id="import-file" class="hidden" accept=".json" onchange="importData(event)">
+                        </label>
+                    </div>
+                </div>
+
+                <!-- 危险操作 -->
+                <div class="p-5 bg-red-50/30">
+                    <h3 class="text-base font-medium text-red-600 mb-1">危险操作</h3>
+                    <p class="text-xs text-gray-500 mb-4">清空后所有数据将无法找回，请确认已备份。</p>
+                    <button onclick="clearAll()" class="w-full py-2 bg-white border border-red-200 text-red-600 text-sm rounded hover:bg-red-50 transition-colors">一键清空所有密钥记录</button>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- 新增/编辑弹窗 -->
+    <dialog id="key-dialog" class="p-0 rounded-lg shadow-xl w-[92%] max-w-md backdrop:bg-black/50 m-auto">
+        <form id="key-form" onsubmit="handleFormSubmit(event)" class="flex flex-col">
+            <div class="p-4 border-b border-gray-100">
+                <h2 id="dialog-title" class="text-lg font-bold">新增密钥</h2>
+            </div>
+            
+            <div class="p-4 space-y-3 flex-1 overflow-y-auto max-h-[65vh]">
+                <div>
+                    <input type="text" id="field-name" required placeholder="站点 / 项目名称" class="w-full p-2.5 border border-gray-200 rounded text-sm focus:outline-none focus:border-gray-400 bg-gray-50 focus:bg-white">
+                </div>
+                <div>
+                    <select id="field-status" class="w-full p-2.5 border border-gray-200 rounded text-sm focus:outline-none focus:border-gray-400 bg-gray-50 focus:bg-white">
+                        <option value="available">支持签到</option>
+                        <option value="unavailable">不支持签到</option>
+                    </select>
+                </div>
+                <div>
+                    <input type="url" id="field-siteUrl" placeholder="站点网址（点击跳转用）" class="w-full p-2.5 border border-gray-200 rounded text-sm focus:outline-none focus:border-gray-400 bg-gray-50 focus:bg-white">
+                </div>
+                <div>
+                    <input type="url" id="field-signUrl" placeholder="签到页面链接（点击去签到）" class="w-full p-2.5 border border-gray-200 rounded text-sm focus:outline-none focus:border-gray-400 bg-gray-50 focus:bg-white">
+                </div>
+                <div>
+                    <input type="url" id="field-apiUrl" placeholder="API URL（复制用）" class="w-full p-2.5 border border-gray-200 rounded text-sm focus:outline-none focus:border-gray-400 bg-gray-50 focus:bg-white">
+                </div>
+                <div>
+                    <input type="text" id="field-apiKey" placeholder="API 密钥 / Token" class="w-full p-2.5 border border-gray-200 rounded text-sm focus:outline-none focus:border-gray-400 bg-gray-50 focus:bg-white">
+                </div>
+                <div>
+                    <input type="text" id="field-note" placeholder="备注（可选）" class="w-full p-2.5 border border-gray-200 rounded text-sm focus:outline-none focus:border-gray-400 bg-gray-50 focus:bg-white">
+                </div>
+            </div>
+
+            <div class="p-4 border-t border-gray-100 flex justify-end gap-3 bg-gray-50 rounded-b-lg">
+                <button type="button" onclick="closeModal()" class="px-5 py-2 bg-white border border-gray-200 rounded text-sm hover:bg-gray-100 transition-colors">取消</button>
+                <button type="submit" class="px-8 py-2 bg-black text-white rounded text-sm hover:bg-gray-800 transition-colors flex items-center justify-center">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                </button>
+            </div>
+        </form>
+    </dialog>
+
+    <!-- 提示 Toast -->
+    <div id="toast" class="fixed bottom-10 left-1/2 -translate-x-1/2 bg-black/90 text-white px-5 py-2.5 rounded-lg text-sm shadow-lg hidden z-50 whitespace-nowrap"></div>
+
+    <script>
+        // --- 数据状态 ---
+        let vaultData = JSON.parse(localStorage.getItem('apiVaultData')) || [];
+        let currentFilter = 'all';
+        let editingId = null;
+        
+        const getTodayStr = () => {
+            const d = new Date();
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        };
+        const todayStr = getTodayStr();
+
+        document.addEventListener('DOMContentLoaded', () => {
+            renderList();
+        });
+
+        // --- 页面切换 ---
+        function toggleView(view) {
+            const mainPage = document.getElementById('main-page');
+            const settingsPage = document.getElementById('settings-page');
+            
+            if (view === 'settings') {
+                mainPage.classList.add('hidden');
+                settingsPage.classList.remove('hidden');
+            } else {
+                settingsPage.classList.add('hidden');
+                mainPage.classList.remove('hidden');
+                renderList();
+            }
+        }
+
+        // --- 渲染列表 ---
+        function renderList() {
+            const listEl = document.getElementById('key-list');
+            const searchKeyword = document.getElementById('search-input').value.toLowerCase().trim();
+            
+            let filteredData = vaultData.filter(item => {
+                const isSignedToday = item.lastSignDate === todayStr;
+                const isSupportSign = item.status === 'available';
+
+                if (currentFilter === 'available') {
+                    if (!isSupportSign || isSignedToday) return false;
+                }
+                if (currentFilter === 'unavailable') {
+                    if (!isSupportSign || !isSignedToday) return false;
+                }
+                
+                if (searchKeyword) {
+                    const searchStr = `${item.name} ${item.siteUrl} ${item.signUrl} ${item.apiUrl} ${item.apiKey} ${item.note}`.toLowerCase();
+                    if (!searchStr.includes(searchKeyword)) return false;
+                }
+                return true;
+            });
+
+            const totalSignable = vaultData.filter(i => i.status === 'available').length;
+            const signedTodayCount = vaultData.filter(i => i.status === 'available' && i.lastSignDate === todayStr).length;
+            const availableCount = totalSignable - signedTodayCount;
+
+            document.getElementById('stat-total').innerText = vaultData.length;
+            document.getElementById('stat-available').innerText = availableCount;
+            document.getElementById('stat-unavailable').innerText = signedTodayCount;
+
+            if (filteredData.length === 0) {
+                listEl.innerHTML = `<div class="p-10 text-center text-gray-400 text-sm">暂无匹配数据</div>`;
+                return;
+            }
+
+            listEl.innerHTML = filteredData.map(item => {
+                const isSignedToday = item.lastSignDate === todayStr;
+                const isSupportSign = item.status === 'available';
+                
+                let statusHtml = '';
+                if (!isSupportSign) {
+                    statusHtml = `<span class="text-xs px-2 py-1 border border-gray-200 text-gray-400 bg-gray-50 rounded">不支持签到</span>`;
+                } else if (isSignedToday) {
+                    statusHtml = `<span class="text-xs px-2 py-1 border border-green-200 text-green-600 bg-green-50 rounded">今日已签到</span>`;
+                } else {
+                    statusHtml = `<button onclick="event.stopPropagation(); handleSign('${item.id}', '${item.signUrl || item.siteUrl}')" class="text-xs px-2 py-1 border border-black text-black bg-white hover:bg-gray-100 rounded cursor-pointer transition-colors">可签到</button>`;
+                }
+
+                return `
+                <div class="group">
+                    <!-- 摘要行 -->
+                    <div class="flex items-center p-4 cursor-pointer hover:bg-gray-50 transition-colors" onclick="toggleExpand('${item.id}')">
+                        <svg id="icon-${item.id}" class="w-4 h-4 mr-3 text-gray-400 transform transition-transform duration-200 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
+                        <span class="font-medium text-base flex-1 truncate pr-2">${item.name}</span>
+                        ${statusHtml}
+                    </div>
+                    
+                    <!-- 详情展开区 -->
+                    <div id="detail-${item.id}" class="hidden p-4 pt-0 bg-gray-50 border-t border-gray-100">
+                        <div class="space-y-3 text-sm mb-4 mt-3">
+                            <!-- 站点网址：直接跳转 -->
+                            <div class="flex items-start">
+                                <span class="text-gray-500 w-[70px] shrink-0 pt-0.5">站点网址：</span> 
+                                <a href="${item.siteUrl || 'javascript:;'}" target="_blank" class="text-blue-600 hover:underline break-all flex-1">${item.siteUrl || '无'}</a>
+                            </div>
+                            
+                            <!-- API URL：带复制按钮 -->
+                            <div class="flex items-center">
+                                <span class="text-gray-500 w-[70px] shrink-0">API URL：</span> 
+                                <span class="break-all text-gray-700 flex-1">${item.apiUrl || '无'}</span>
+                                <button onclick="copyText('${item.apiUrl}')" class="ml-1 p-1.5 text-gray-400 hover:text-black shrink-0" title="复制 API URL">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                                </button>
+                            </div>
+
+                            <!-- 密钥：带眼睛和复制 -->
+                            <div class="flex items-center">
+                                <span class="text-gray-500 w-[70px] shrink-0">密钥：</span> 
+                                <div class="break-all font-mono flex-1 text-gray-700 key-mask" id="key-text-${item.id}">${item.apiKey || '无'}</div>
+                                <button onclick="toggleKeyVisibility('${item.id}')" class="ml-1 p-1.5 text-gray-400 hover:text-gray-600 shrink-0" title="显示/隐藏">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+                                </button>
+                                <button onclick="copyText('${item.apiKey}')" class="ml-1 p-1.5 text-gray-400 hover:text-black shrink-0" title="复制密钥">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                                </button>
+                            </div>
+
+                            <!-- 备注 -->
+                            <div class="flex">
+                                <span class="text-gray-500 w-[70px] shrink-0">备注：</span>
+                                <span class="text-gray-600">${item.note || '无'}</span>
+                            </div>
+                        </div>
+                        
+                        <!-- 底部操作按钮 (只留编辑和删除，做大易点) -->
+                        <div class="flex items-center gap-3 pt-3 border-t border-gray-200">
+                            <button onclick="openModal('${item.id}')" class="flex-1 py-1.5 flex items-center justify-center gap-1.5 text-sm text-gray-600 bg-white border border-gray-200 rounded hover:bg-gray-50 transition-colors">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                                编辑
+                            </button>
+                            <button onclick="deleteItem('${item.id}')" class="flex-1 py-1.5 flex items-center justify-center gap-1.5 text-sm text-red-600 bg-red-50 border border-red-100 rounded hover:bg-red-100 transition-colors">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                                删除
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `}).join('');
+        }
+
+        // --- 核心交互 ---
+        function toggleExpand(id) {
+            const detail = document.getElementById(`detail-${id}`);
+            const icon = document.getElementById(`icon-${id}`);
+            if (detail.classList.contains('hidden')) {
+                detail.classList.remove('hidden');
+                icon.classList.add('rotate-90');
+            } else {
+                detail.classList.add('hidden');
+                icon.classList.remove('rotate-90');
+            }
+        }
+
+        function toggleKeyVisibility(id) {
+            const el = document.getElementById(`key-text-${id}`);
+            el.classList.toggle('key-mask');
+        }
+
+        function setFilter(type) {
+            currentFilter = type;
+            ['all', 'available', 'unavailable'].forEach(t => {
+                const btn = document.getElementById(`tab-${t}`);
+                if (t === type) {
+                    btn.className = 'flex-1 py-2 text-sm border border-black bg-black text-white rounded transition-colors text-center';
+                } else {
+                    btn.className = 'flex-1 py-2 text-sm border border-gray-200 bg-white text-gray-600 hover:bg-gray-50 rounded transition-colors text-center';
+                }
+            });
+            renderList();
+        }
+
+        function handleSign(id, url) {
+            if (!url) return showToast('未配置签到链接');
+            window.open(url, '_blank');
+            
+            const item = vaultData.find(i => i.id === id);
+            if (item) {
+                item.lastSignDate = todayStr;
+                saveData();
+                renderList();
+                showToast('已记录为今日已签到');
+            }
+        }
+
+        // --- 弹窗逻辑 ---
+        const dialog = document.getElementById('key-dialog');
+        
+        function openModal(id = null) {
+            editingId = id;
+            const form = document.getElementById('key-form');
+            form.reset();
+            
+            if (id) {
+                document.getElementById('dialog-title').innerText = '编辑密钥';
+                const item = vaultData.find(i => i.id === id);
+                if (item) {
+                    document.getElementById('field-name').value = item.name;
+                    document.getElementById('field-status').value = item.status;
+                    document.getElementById('field-siteUrl').value = item.siteUrl;
+                    document.getElementById('field-signUrl').value = item.signUrl;
+                    document.getElementById('field-apiUrl').value = item.apiUrl;
+                    document.getElementById('field-apiKey').value = item.apiKey;
+                    document.getElementById('field-note').value = item.note;
+                }
+            } else {
+                document.getElementById('dialog-title').innerText = '新增密钥';
+            }
+            dialog.showModal();
+        }
+
+        function closeModal() { dialog.close(); }
+
+        function handleFormSubmit(e) {
+            e.preventDefault();
+            const newData = {
+                id: editingId || Date.now().toString(),
+                name: document.getElementById('field-name').value.trim(),
+                status: document.getElementById('field-status').value,
+                siteUrl: document.getElementById('field-siteUrl').value.trim(),
+                signUrl: document.getElementById('field-signUrl').value.trim(),
+                apiUrl: document.getElementById('field-apiUrl').value.trim(),
+                apiKey: document.getElementById('field-apiKey').value.trim(),
+                note: document.getElementById('field-note').value.trim(),
+                lastSignDate: ''
+            };
+
+            if (editingId) {
+                const index = vaultData.findIndex(i => i.id === editingId);
+                newData.lastSignDate = vaultData[index].lastSignDate || '';
+                vaultData[index] = newData;
+            } else {
+                vaultData.unshift(newData);
+            }
+
+            saveData();
+            closeModal();
+            renderList();
+            showToast(editingId ? '修改成功' : '添加成功');
+        }
+
+        function deleteItem(id) {
+            if (confirm('确定要删除这个密钥记录吗？')) {
+                vaultData = vaultData.filter(i => i.id !== id);
+                saveData();
+                renderList();
+                showToast('已删除');
+            }
+        }
+
+        // --- 设置页功能 ---
+        function clearAll() {
+            if (confirm('⚠️ 警告：这会清空所有本地密钥记录且不可恢复，确定继续吗？')) {
+                vaultData = [];
+                saveData();
+                toggleView('main');
+                renderList();
+                showToast('已清空所有数据');
+            }
+        }
+
+        function exportData() {
+            if (vaultData.length === 0) return showToast('没有数据可导出');
+            const dataStr = JSON.stringify(vaultData, null, 2);
+            const blob = new Blob([dataStr], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `api_vault_backup_${todayStr}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('备份已导出');
+        }
+
+        function importData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const importedData = JSON.parse(e.target.result);
+                    if (Array.isArray(importedData)) {
+                        if (confirm('导入将覆盖当前所有数据，确定继续吗？')) {
+                            vaultData = importedData;
+                            saveData();
+                            toggleView('main');
+                            renderList();
+                            showToast('数据导入成功');
+                        }
+                    } else {
+                        showToast('文件格式错误');
+                    }
+                } catch (err) {
+                    showToast('解析文件失败');
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = ''; 
+        }
+
+        // --- 辅助功能 ---
+        function saveData() { localStorage.setItem('apiVaultData', JSON.stringify(vaultData)); }
+
+        async function copyText(text) {
+            if (!text) return showToast('内容为空，无法复制');
+            try {
+                await navigator.clipboard.writeText(text);
+                showToast('已复制到剪贴板');
+            } catch (err) {
+                const textarea = document.createElement('textarea');
+                textarea.value = text;
+                document.body.appendChild(textarea);
+                textarea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textarea);
+                showToast('已复制到剪贴板');
+            }
+        }
+
+        let toastTimeout;
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.innerText = msg;
+            toast.classList.remove('hidden');
+            toast.classList.add('toast');
+            
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('hidden');
+                toast.classList.remove('toast');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
