@@ -12,21 +12,23 @@
 ## 目录结构
 
 ```
-index.html                 页面
+index.html                 单文件页面（样式、脚本已全部内联）
 manifest.webmanifest       应用清单（安装到主屏幕用）
 sw.js                      Service Worker（离线缓存 / 版本更新）
-assets/app.css             全部样式（不再用 CDN）
-assets/app.js              业务逻辑
+assets/app.css             旧版兼容用的源样式（index 不再引用）
+assets/app.js              旧版兼容用的源脚本（index 不再引用）
 assets/icons/              图标（192 / 512 / maskable / apple-touch / favicon）
 .nojekyll                  让 GitHub Pages 原样发布文件
 ```
+
+> 现在 `index.html` 自带全部样式和逻辑，更新时只要这个文件到位就能运行，不会再出现“新 HTML 配旧 app.js”的问题。
 
 ---
 
 ## 部署到 GitHub Pages
 
 1. 新建一个仓库（免费账号需要 **Public** 仓库才能用 Pages）
-2. 把本文件夹里的**全部文件**上传到仓库根目录（保持 `assets/` 目录结构）
+2. 把本文件夹里的**全部文件**上传到仓库根目录（保持 `assets/` 目录结构）；最关键的是 `index.html` 和 `sw.js`
 3. 仓库 → **Settings → Pages** → Source 选 `Deploy from a branch` → 分支 `main`、目录 `/ (root)` → Save
 4. 等 1 分钟左右，打开 `https://<你的用户名>.github.io/<仓库名>/`
 5. 手机浏览器打开后，用菜单或页面里的「安装到主屏幕」
