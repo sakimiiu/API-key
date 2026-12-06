@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>API密钥仓</title>
+    <meta name="description" content="本地保存 API 密钥、站点链接与签到状态的离线小仓库。数据只存在本机浏览器。">
+    <meta name="theme-color" content="#f9fafb">
+    <meta name="color-scheme" content="light">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="referrer" content="no-referrer">
+
+    <!-- PWA -->
+    <link rel="manifest" href="./manifest.webmanifest">
+    <link rel="icon" href="./assets/icons/favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="./assets/icons/favicon-32.png" sizes="32x32" type="image/png">
+    <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png">
+
+    <!-- 安装到主屏幕后的表现（iOS / Android） -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="密钥仓">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="format-detection" content="telephone=no">
+
+    <link rel="stylesheet" href="./assets/app.css">
+    <script src="./assets/app.js" defer></script>
+</head>
+<body class="bg-gray-50 text-gray-800 font-sans min-h-screen pb-20">
+
+    <!-- 顶部 Header -->
+    <header class="max-w-3xl mx-auto pt-6 pb-4 px-4 flex items-center justify-between">
+        <h1 class="text-xl font-bold">老面猫头(=¯ω¯=)API密钥仓</h1>
+        <div class="flex items-center gap-1 shrink-0">
+            <span id="net-pill" class="net-pill hidden" role="status">离线</span>
+            <button type="button" id="install-btn" data-action="install" class="icon-btn hidden" aria-label="安装到主屏幕" title="安装到主屏幕">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14"></path></svg>
+            </button>
+            <button type="button" data-action="view-settings" class="p-2 text-gray-500 hover:text-black hover:bg-gray-200 rounded-full transition-colors" title="设置" aria-label="设置">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+            </button>
+        </div>
+    </header>
+
+    <main class="max-w-3xl mx-auto px-4">
+
+        <!-- ================= 主界面 ================= -->
+        <div id="main-page" class="fade-in">
+            <!-- 数据看板 -->
+            <div class="grid grid-cols-3 gap-2 mb-4">
+                <div class="bg-white border border-gray-200 p-3 rounded shadow-sm text-center">
+                    <div class="text-lg font-bold" id="stat-total">0</div>
+                    <div class="text-xs text-gray-500 mt-1">全部密钥</div>
+                </div>
+                <div class="bg-white border border-gray-200 p-3 rounded shadow-sm text-center">
+                    <div class="text-lg font-bold text-blue-600" id="stat-available">0</div>
+                    <div class="text-xs text-gray-500 mt-1">可签到</div>
+                </div>
+                <div class="bg-white border border-gray-200 p-3 rounded shadow-sm text-center">
+                    <div class="text-lg font-bold text-green-600" id="stat-unavailable">0</div>
+                    <div class="text-xs text-gray-500 mt-1">今日已签到</div>
+                </div>
+            </div>
+
+            <!-- 筛选 Tab -->
+            <div class="flex items-center gap-1 mb-4 w-full" role="tablist" aria-label="筛选">
+                <button type="button" data-action="filter" data-filter="all" id="tab-all" class="flex-1 py-2 text-sm border border-black bg-black text-white rounded transition-colors text-center" role="tab" aria-selected="true">全部</button>
+                <button type="button" data-action="filter" data-filter="available" id="tab-available" class="flex-1 py-2 text-sm border border-gray-200 bg-white text-gray-600 hover:bg-gray-50 rounded transition-colors text-center" role="tab" aria-selected="false">仅可签到</button>
+                <button type="button" data-action="filter" data-filter="unavailable" id="tab-unavailable" class="flex-1 py-2 text-sm border border-gray-200 bg-white text-gray-600 hover:bg-gray-50 rounded transition-colors text-center" role="tab" aria-selected="false">今日已签</button>
+            </div>
+
+            <!-- 搜索框 -->
+            <div class="relative mb-4">
+                <input type="search" id="search-input" placeholder="搜索名称 / 网址 / URL / 密钥 / 备注" aria-label="搜索密钥" autocomplete="off" class="w-full pl-4 pr-10 py-2.5 bg-white border border-gray-200 rounded text-sm focus:outline-none focus:border-gray-400">
+            </div>
+
+            <!-- 新增按钮 -->
+            <div class="mb-4">
+                <button type="button" data-action="add" class="w-full py-2.5 bg-black text-white text-sm rounded hover:bg-gray-800 transition-colors flex items-center justify-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                    新增密钥
+                </button>
+            </div>
+
+            <!-- 列表区 -->
+            <div id="key-list" class="bg-white border border-gray-200 rounded divide-y divide-gray-100 shadow-sm">
+                <!-- 列表项由 JS 渲染 -->
+            </div>
+        </div>
+
+        <!-- ================= 设置界面 ================= -->
+        <div id="settings-page" class="hidden fade-in">
+            <div class="flex items-center mb-6">
+                <button type="button" data-action="view-main" class="flex items-center text-sm text-gray-600 hover:text-black">
+                    <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
+                    返回主界面
+                </button>
+                <h2 class="text-lg font-bold ml-4">设置</h2>
+            </div>
+
+            <div class="bg-white border border-gray-200 rounded shadow-sm overflow-hidden">
+                <!-- 数据备份 -->
+                <div class="p-5 border-b border-gray-100">
+                    <h3 class="text-base font-medium mb-1">数据备份与恢复</h3>
+                    <p class="text-xs text-gray-500 mb-4">数据保存在浏览器本地，清理缓存会丢失，建议定期导出备份。</p>
+                    <div class="flex gap-3">
+                        <button type="button" data-action="export" class="flex-1 py-2 bg-white border border-gray-300 text-sm rounded hover:bg-gray-50 transition-colors">导出备份 (JSON)</button>
+                        <label class="flex-1 py-2 bg-white border border-gray-300 text-sm rounded hover:bg-gray-50 transition-colors text-center cursor-pointer">
+                            导入恢复
+                            <input type="file" id="import-file" class="hidden" accept=".json,application/json" aria-label="选择备份文件">
+                        </label>
+                    </div>
+                </div>
+
+                <!-- 安装与离线 -->
+                <div class="p-5 border-b border-gray-100">
+                    <h3 class="text-base font-medium mb-1">安装与离线</h3>
+                    <p class="text-xs text-gray-500 mb-4">安装到主屏幕后可全屏打开；断网时仍能查看、复制已保存的密钥。</p>
+                    <button type="button" data-action="install" class="w-full py-2 bg-black text-white text-sm rounded hover:bg-gray-800 transition-colors">安装到主屏幕</button>
+                    <p id="install-hint" class="hint">iPhone / iPad 请用 Safari 打开：点「分享」→「添加到主屏幕」。</p>
+
+                    <dl class="meta-list">
+                        <div><dt>运行方式</dt><dd id="run-mode">浏览器标签页</dd></div>
+                        <div><dt>离线缓存</dt><dd id="sw-state">检测中…</dd></div>
+                        <div><dt>存储保护</dt><dd id="storage-state">检测中…</dd></div>
+                        <div><dt>版本</dt><dd><span id="app-version">1.0.0</span> · <button type="button" data-action="check-update" class="link-btn">检查更新</button></dd></div>
+                    </dl>
+                    <p id="storage-usage" class="fine-print"></p>
+                </div>
+
+                <!-- 危险操作 -->
+                <div class="p-5 bg-red-50/30">
+                    <h3 class="text-base font-medium text-red-600 mb-1">危险操作</h3>
+                    <p class="text-xs text-gray-500 mb-4">清空后所有数据将无法找回，请确认已备份。</p>
+                    <button type="button" data-action="clear-all" class="w-full py-2 bg-white border border-red-200 text-red-600 text-sm rounded hover:bg-red-50 transition-colors">一键清空所有密钥记录</button>
+                </div>
+            </div>
+
+            <p class="fine-print text-center mt-6">API 密钥仓 · 数据只保存在本机浏览器，不会上传到任何服务器</p>
+        </div>
+
+        <noscript>
+            <div class="bg-white border border-gray-200 rounded p-5 text-sm text-gray-600">
+                需要启用 JavaScript 才能查看和管理密钥。
+            </div>
+        </noscript>
+    </main>
+
+    <!-- 新增/编辑弹窗 -->
+    <dialog id="key-dialog" class="p-0 rounded-lg shadow-xl w-[92%] max-w-md backdrop:bg-black/50 m-auto" aria-labelledby="dialog-title">
+        <form id="key-form" novalidate class="flex flex-col">
+            <div class="p-4 border-b border-gray-100">
+                <h2 id="dialog-title" class="text-lg font-bold">新增密钥</h2>
+            </div>
+
+            <div class="p-4 space-y-3 flex-1 overflow-y-auto max-h-[65vh]">
+                <div>
+                    <input type="text" id="field-name" required maxlength="120" placeholder="站点 / 项目名称" aria-label="站点或项目名称" class="w-full p-2.5 border border-gray-200 rounded text-sm focus:outline-none focus:border-gray-400 bg-gray-50 focus:bg-white">
+                </div>
+                <div>
+                    <select id="field-status" aria-label="是否支持签到" class="w-full p-2.5 border border-gray-200 rounded text-sm focus:outline-none focus:border-gray-400 bg-gray-50 focus:bg-white">
+                        <option value="available">支持签到</option>
+                        <option value="unavailable">不支持签到</option>
+                    </select>
+                </div>
+                <div>
+                    <input type="url" id="field-siteUrl" maxlength="2048" placeholder="站点网址（点击跳转用）" aria-label="站点网址" class="w-full p-2.5 border border-gray-200 rounded text-sm focus:outline-none focus:border-gray-400 bg-gray-50 focus:bg-white">
+                </div>
+                <div>
+                    <input type="url" id="field-signUrl" maxlength="2048" placeholder="签到页面链接（点击去签到）" aria-label="签到页面链接" class="w-full p-2.5 border border-gray-200 rounded text-sm focus:outline-none focus:border-gray-400 bg-gray-50 focus:bg-white">
+                </div>
+                <div>
+                    <input type="url" id="field-apiUrl" maxlength="2048" placeholder="API URL（复制用）" aria-label="API URL" class="w-full p-2.5 border border-gray-200 rounded text-sm focus:outline-none focus:border-gray-400 bg-gray-50 focus:bg-white">
+                </div>
+                <div>
+                    <input type="text" id="field-apiKey" maxlength="8192" placeholder="API 密钥 / Token" aria-label="API 密钥" autocomplete="off" autocapitalize="off" spellcheck="false" class="w-full p-2.5 border border-gray-200 rounded text-sm focus:outline-none focus:border-gray-400 bg-gray-50 focus:bg-white">
+                </div>
+                <div>
+                    <input type="text" id="field-note" maxlength="500" placeholder="备注（可选）" aria-label="备注" class="w-full p-2.5 border border-gray-200 rounded text-sm focus:outline-none focus:border-gray-400 bg-gray-50 focus:bg-white">
+                </div>
+            </div>
+
+            <div class="p-4 border-t border-gray-100 flex justify-end gap-3 bg-gray-50 rounded-b-lg">
+                <button type="button" data-action="close-modal" class="px-5 py-2 bg-white border border-gray-200 rounded text-sm hover:bg-gray-100 transition-colors">取消</button>
+                <button type="submit" class="px-8 py-2 bg-black text-white rounded text-sm hover:bg-gray-800 transition-colors flex items-center justify-center" aria-label="保存">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                </button>
+            </div>
+        </form>
+    </dialog>
+
+    <!-- 提示 Toast -->
+    <div id="toast" class="fixed bottom-10 left-1/2 -translate-x-1/2 bg-black/90 text-white px-5 py-2.5 rounded-lg text-sm shadow-lg hidden z-50 whitespace-nowrap" role="status" aria-live="polite"></div>
+
+    <!-- 新版本提示 -->
+    <div id="update-banner" class="update-banner hidden" role="status">
+        <span class="update-text">发现新版本</span>
+        <button type="button" data-action="apply-update" class="update-btn">立即更新</button>
+        <button type="button" data-action="dismiss-update" class="update-close" aria-label="稍后再说">×</button>
+    </div>
+
+</body>
+</html>
